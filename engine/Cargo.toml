@@ -13,5 +13,5 @@ homepage.workspace = true
 readme.workspace = true
 
 [dependencies]
-opsovox-core = { workspace = true }
+opsovox-core = { path = "../../opsovox-core", version = "0.1.0" }
 thiserror = { workspace = true }
