@@ -25,24 +25,34 @@ Stages
   · limit              the peak is already -13.85 dBFS, under the -1.00 dBFS ceiling
 ```
 
-This is **phase 1**: the three crates below, and nothing else. There is no
+This is **phase 1**: the two crates below, and nothing else. There is no
 `mcp`, `api` or `web` crate yet.
 
 ## Workspace layout
 
 | Crate | Directory | What it is |
 | --- | --- | --- |
-| `opsovox-core` | `core/` | Format-agnostic media primitives. Decoding, loudness, noise profiling, filters, STFT, resampling, WAV output. |
 | `opsovox-audio-engine` | `engine/` | The audio pipeline. Pure library: buffers in, buffers plus a report out. |
 | `opsovox-audio-cli` | `cli/` | The `opsovox-audio` binary. Argument parsing and printing, nothing more. |
 
 The split is deliberate and load-bearing:
 
-- **`opsovox-core` is not audio-specific where being general costs nothing.**
-  Its types speak of *media*, *samples* and *specs*, not of podcasts or voice. A
-  later video phase is meant to depend on this crate unchanged, so the audio
-  track of an MP4 goes through the same `Decoder`, the same `LoudnessMeter` and
-  the same filters.
+- **`opsovox-core` lives in its own repository.** It holds the format-agnostic
+  media primitives — decoding, loudness, noise profiling, filters, STFT,
+  resampling, WAV output — and its types speak of *media*, *samples* and
+  *specs*, not of podcasts or voice. `opsovox-video` depends on that crate
+  unchanged, so the audio track of an MP4 goes through the same `Decoder`, the
+  same `LoudnessMeter` and the same filters. It is checked out as a sibling of
+  this repository and depended on by relative path:
+
+  ```
+  ~/dev/solution/opsovox/
+    opsovox-audio/     # this repository
+    opsovox-core/      # https://github.com/solution-builds/opsovox-core
+  ```
+
+  That becomes a crates.io version dependency once its API is stable and it is
+  published.
 - **`opsovox-audio-engine` holds everything audio-specific, and no I/O
   concerns.** No command lines, no servers, no config files. The CLI today, and
   an API or MCP server later, all sit on the same functions.
@@ -53,7 +63,7 @@ The split is deliberate and load-bearing:
 
 ```bash
 cargo build --workspace            # or --release
-cargo test --workspace             # 159 tests, no fixture files needed
+cargo test --workspace             # 90 tests, no fixture files needed
 cargo clippy --workspace --all-targets
 cargo fmt --all
 ```
@@ -92,7 +102,8 @@ opsovox-audio clean interview.m4a --profile podcast
 To try it without a recording to hand, generate one:
 
 ```bash
-cargo run -p opsovox-core --example make_test_wav -- /tmp/messy.wav
+cargo run --manifest-path ../opsovox-core/Cargo.toml \
+    --example make_test_wav -- /tmp/messy.wav
 cargo run -p opsovox-audio-cli -- clean /tmp/messy.wav --profile podcast
 ```
 
