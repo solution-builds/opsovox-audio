@@ -1,0 +1,17 @@
+[package]
+name = "opsovox-audio-engine"
+description = "Audio processing pipeline for Opsovox Audio: analyze, denoise, declip, trim, normalize, limit and convert, with a quality report."
+keywords = ["audio", "denoise", "normalize", "lufs", "pipeline"]
+categories = ["multimedia::audio"]
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+
+[dependencies]
+opsovox-core = { workspace = true }
+thiserror = { workspace = true }
