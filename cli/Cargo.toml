@@ -1,0 +1,22 @@
+[package]
+name = "opsovox-audio-cli"
+description = "Command line interface for Opsovox Audio: one-pass audio clean-up and format conversion."
+keywords = ["audio", "cli", "denoise", "normalize", "lufs"]
+categories = ["multimedia::audio", "command-line-utilities"]
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+
+[[bin]]
+name = "opsovox-audio"
+path = "src/main.rs"
+
+[dependencies]
+opsovox-audio-engine = { workspace = true }
+clap = { workspace = true }
+anyhow = { workspace = true }
