@@ -1,0 +1,29 @@
+[workspace]
+members = ["core", "engine", "cli"]
+resolver = "2"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.75"
+license = "MIT OR Apache-2.0"
+authors = ["Emmanuel Ayinde"]
+repository = "https://github.com/solution-builds/opsovox-audio"
+homepage = "https://github.com/solution-builds/opsovox-audio"
+readme = "README.md"
+
+[workspace.dependencies]
+opsovox-core = { path = "core", version = "0.1.0" }
+opsovox-audio-engine = { path = "engine", version = "0.1.0" }
+
+symphonia = { version = "0.6", default-features = false, features = ["wav", "pcm", "mp3", "aac", "isomp4", "flac", "ogg", "vorbis"] }
+hound = "3.5"
+rubato = "5"
+rustfft = "6"
+thiserror = "2"
+clap = { version = "4", features = ["derive"] }
+anyhow = "1"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
