@@ -18,8 +18,8 @@ Quality report
 
 Stages
 ──────
-  ✓ denoise            subtracted a -49.4 dBFS noise floor at 1.5x over-subtraction
   · declip             nothing was clipped
+  ✓ denoise            subtracted a -49.4 dBFS noise floor at 1.5x over-subtraction
   · trim_silence       there was no silence beyond the padding to trim
   ✓ normalize_loudness applied +9.8 dB to move -25.8 LUFS to the -16.0 LUFS target
   · limit              the peak is already -13.85 dBFS, under the -1.00 dBFS ceiling
@@ -122,7 +122,7 @@ All three limit peaks to −1.0 dBFS.
 `AudioPipeline::auto_clean` runs:
 
 ```
-decode -> analyze -> denoise -> declip -> trim_silence -> normalize_loudness -> limit
+decode -> analyze -> declip -> denoise -> trim_silence -> normalize_loudness -> limit
 ```
 
 and `convert` encodes the result. **Every stage is a free function that can be
@@ -179,12 +179,9 @@ Written from the specifications rather than wrapped around a crate:
 - **Loudness is integrated and momentary only.** Short-term (3 s) loudness,
   loudness range (LRA) and oversampled true peak are not implemented; the
   "true peak" the report prints is a sample peak.
-- **`declip` runs after `denoise`**, following the stage order above. Spectral
-  subtraction only lowers magnitudes, so on badly clipped material the peaks can
-  fall below the clipping threshold before `declip` sees them, and it reports
-  that it found nothing to repair. The input analysis still detects the clipping
-  and the report warns about it. Call `declip` directly, before denoising, to
-  repair such material; reordering the pipeline is a phase-2 decision.
+- **`declip` runs before `denoise`.** Spectral subtraction only lowers
+  magnitudes, so denoising first would pull clipped peaks below the threshold
+  and hide them from `declip`. Clipping is repaired first, on the raw samples.
 - **No conformance suite.** The BS.1770 implementation is checked against the
   published coefficients and the 1 kHz anchor tone, not against the EBU
   compliance vectors.
