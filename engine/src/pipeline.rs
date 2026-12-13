@@ -2,7 +2,7 @@
 //!
 //! The pipeline does not reimplement any processing: it calls the same public
 //! functions a caller would, in the order
-//! decode → analyze → denoise → declip → trim_silence → normalize_loudness →
+//! decode → analyze → declip → denoise → trim_silence → normalize_loudness →
 //! limit, and collects a [`QualityReport`] as it goes. Encoding is a separate
 //! call, so a caller can hand the processed buffer somewhere else instead.
 
@@ -204,7 +204,17 @@ impl AudioPipeline {
 
         let mut noise_profile = None;
 
-        // 1. Denoise, profiling the material's own quiet stretches.
+        // 1. Repair clipping first: denoising lowers the flat tops below the
+        //    clip threshold, after which they can no longer be found.
+        match self.settings.declip {
+            Some(options) => report.push_stage(declip(&mut audio, options)?),
+            None => report.push_stage(crate::report::StageOutcome::skipped(
+                crate::declip::STAGE_NAME,
+                "clip repair is switched off for this profile",
+            )),
+        }
+
+        // 2. Denoise, profiling the material's own quiet stretches.
         match self.settings.denoise {
             Some(options) => {
                 let (outcome, profile) = denoise_auto(&mut audio, options)?;
@@ -217,15 +227,6 @@ impl AudioPipeline {
             None => report.push_stage(crate::report::StageOutcome::skipped(
                 crate::denoise::STAGE_NAME,
                 "denoising is switched off for this profile",
-            )),
-        }
-
-        // 2. Repair clipping.
-        match self.settings.declip {
-            Some(options) => report.push_stage(declip(&mut audio, options)?),
-            None => report.push_stage(crate::report::StageOutcome::skipped(
-                crate::declip::STAGE_NAME,
-                "clip repair is switched off for this profile",
             )),
         }
 
@@ -339,8 +340,8 @@ mod tests {
         assert_eq!(
             names,
             vec![
-                "denoise",
                 "declip",
+                "denoise",
                 "trim_silence",
                 "normalize_loudness",
                 "limit"
@@ -439,6 +440,20 @@ mod tests {
             .warnings
             .iter()
             .any(|w| matches!(w, Warning::InputClipped { .. })));
+    }
+
+    #[test]
+    fn clipping_in_noisy_material_is_repaired_before_denoise_can_hide_it() {
+        let clipped = clipped_sine(SPEC_MONO_48K, 200.0, 2.0, 2.0, 1.0);
+        let noisy = mix(&clipped, &white_noise(SPEC_MONO_48K, 0.02, 2.0, 104));
+        let outcome = AudioPipeline::from_profile(Profile::Voiceover)
+            .auto_clean(noisy)
+            .unwrap();
+        assert!(outcome.report.input.is_clipped());
+        assert!(
+            outcome.report.stage_applied("declip"),
+            "declip found nothing to repair"
+        );
     }
 
     #[test]
